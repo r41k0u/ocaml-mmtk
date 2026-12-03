@@ -450,6 +450,7 @@ void caml_mmtk_init(void)
     caml_mmtk_cont_lock_on = caml_mmtk_concurrent
       && ((always != NULL && atoi(always) != 0)
           || !mmtk_ocaml_marking_confined_to_pauses());
+    mmtk_ocaml_set_cont_lock_on(caml_mmtk_cont_lock_on);
   }
 
   /* RQ8 (ocaml-mmtk): turn OFF allocation-time zero-fill UNIVERSALLY, for every

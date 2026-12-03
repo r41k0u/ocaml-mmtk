@@ -5,6 +5,27 @@ Each entry is dated and self-contained. Newest first.
 
 ---
 
+## 2026-12-03 - GC workers skip the continuation lock when resumes do not take it
+
+**No knob. Follows the cont_lock gate.** When marking is confined to pauses, the
+runtime does not take the per-continuation lock on resume (see the 2026-10-22
+entry). GC workers still took it in `scan_object` for every continuation they
+scanned. That lock set is one process-wide mutex, so with several workers
+scanning fiber stacks in the same pause they queued on it for nothing: no
+resume can run while all domains are stopped.
+
+The runtime now reports its decision once at init
+(`mmtk_ocaml_set_cont_lock_on`), and `scan_object` skips `try_lock` and
+`unlock` when the lock is off. The flag starts true, so the lock is taken if
+the runtime never reports. With `MMTK_CONT_LOCK_ALWAYS=1`, or when marking can
+run concurrently, nothing changes.
+
+Measured on a Xeon Gold 5120 (cores 2-9, 8 GC workers, Bactrian), wall s:
+`eio_conc_md 3000 8` (8 domains) 12.97 -> 11.98, medians of 3. eio_conc_bench
+(1 domain) moved by about 3 %, inside its run-to-run range.
+
+---
+
 ## 2026-10-22 - Continuation resume: claim the stack before snapshotting it when cont_lock is off
 
 **The lock-off path had a resumer-vs-resumer race.** The cont_lock gate (commit `080092a12`) turns

@@ -21,6 +21,7 @@
 //! Mutex<HashSet> + Condvar suffices; the common path is an uncontended insert.
 
 use std::collections::HashSet;
+use std::sync::atomic::AtomicBool;
 use std::sync::Mutex;
 
 use lazy_static::lazy_static;
@@ -30,6 +31,10 @@ struct LockSet {
     /// by a resuming mutator about to take the stack).
     locked: HashSet<usize>,
 }
+
+/// Mirrors the runtime's `caml_mmtk_cont_lock_on`. True until the runtime says
+/// otherwise, so the lock is taken if the runtime never reports.
+pub static CONT_LOCK_ON: AtomicBool = AtomicBool::new(true);
 
 lazy_static! {
     static ref CONT_LOCKS: Mutex<LockSet> = Mutex::new(LockSet { locked: HashSet::new() });

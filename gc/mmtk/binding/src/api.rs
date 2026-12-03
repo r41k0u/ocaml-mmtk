@@ -624,6 +624,14 @@ pub extern "C" fn mmtk_ocaml_cont_lock(cont_addr: usize) {
     crate::cont_lock::lock(cont_addr);
 }
 
+/// Tell the binding whether resumes take the per-continuation lock. When they
+/// do not, marking runs only inside pauses, so no resume can race a worker's
+/// stack scan and `scan_object` skips the lock as well.
+#[no_mangle]
+pub extern "C" fn mmtk_ocaml_set_cont_lock_on(on: bool) {
+    crate::cont_lock::CONT_LOCK_ON.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// Release the per-continuation scan lock acquired by `mmtk_ocaml_cont_lock`.
 #[no_mangle]
 pub extern "C" fn mmtk_ocaml_cont_unlock(cont_addr: usize) {

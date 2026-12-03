@@ -493,7 +493,8 @@ impl Scanning<OCamlVM> for VMScanning {
         // scan at a safepoint with mutators stopped, so try_lock always wins -> inert.)
         if continuation_stack(object).is_some() {
             let cont_addr = object.to_raw_address().as_usize();
-            if crate::cont_lock::try_lock(cont_addr) {
+            let locking = crate::cont_lock::CONT_LOCK_ON.load(Ordering::Relaxed);
+            if !locking || crate::cont_lock::try_lock(cont_addr) {
                 // Re-read field 0 under the lock: a resume cannot have taken it now.
                 if let Some(stack) = continuation_stack(object) {
                     let mut dyn_visitor: &mut dyn SlotVisitor<FieldSlot> = slot_visitor;
@@ -509,7 +510,9 @@ impl Scanning<OCamlVM> for VMScanning {
                         );
                     }
                 }
-                crate::cont_lock::unlock(cont_addr);
+                if locking {
+                    crate::cont_lock::unlock(cont_addr);
+                }
             }
         }
         scan_ocaml_object(object, slot_visitor);

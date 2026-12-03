@@ -154,6 +154,10 @@ int mmtk_ocaml_marking_confined_to_pauses(void);
 /** True iff the concurrent plan is currently in its concurrent marking phase. */
 bool mmtk_ocaml_concurrent_marking_active(void);
 
+/* Whether resumes take the per-continuation lock. When they do not, GC
+   workers skip it too: every stack scan then runs with all domains stopped. */
+void mmtk_ocaml_set_cont_lock_on(bool on);
+
 /**
  * RQ8: set whether MMTk zeros allocation memory before handing it to the mutator.
  * Process global; default true (zero). Call once at init, BEFORE any allocation,
